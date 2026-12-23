@@ -8,6 +8,78 @@ from tidetrace.lab import RETRY, analyse, missing
 from tidetrace.model import D, field
 
 
+def _write_passive(directory, specimen_ids, ss_ocp=-0.12, cs_ocp=-0.55, appearance="intact"):
+    rows = [
+        {
+            "specimen_id": "SS-U1",
+            "metal": "SS",
+            "role": "uncoupled",
+            "ocp_V": ss_ocp,
+            "appearance": appearance,
+            "pit_or_crevice": "no",
+            "gap_clear": "na",
+            "mask_edge_clear": "na",
+            "flag": "",
+        },
+        {
+            "specimen_id": "CS-U1",
+            "metal": "CS",
+            "role": "uncoupled",
+            "ocp_V": cs_ocp,
+            "appearance": "intact",
+            "pit_or_crevice": "no",
+            "gap_clear": "na",
+            "mask_edge_clear": "na",
+            "flag": "",
+        },
+    ]
+    for specimen in specimen_ids:
+        rows.extend(
+            [
+                {
+                    "specimen_id": specimen,
+                    "metal": "SS",
+                    "role": "coupled",
+                    "ocp_V": ss_ocp,
+                    "appearance": appearance,
+                    "pit_or_crevice": "no",
+                    "gap_clear": "yes",
+                    "mask_edge_clear": "yes",
+                    "flag": "",
+                },
+                {
+                    "specimen_id": specimen,
+                    "metal": "CS",
+                    "role": "coupled",
+                    "ocp_V": cs_ocp,
+                    "appearance": "corroded",
+                    "pit_or_crevice": "no",
+                    "gap_clear": "yes",
+                    "mask_edge_clear": "yes",
+                    "flag": "",
+                },
+            ]
+        )
+    pd.DataFrame(rows).to_csv(directory / "passive.csv", index=False)
+
+
+FIXTURE_MEASUREMENT = {
+    "temperature_C": 25.0,
+    "dissolved_oxygen": 8.0,
+    "dissolved_oxygen_unit": "mg/L fixture",
+    "pH": 7.0,
+    "aeration": "fixture",
+    "stirred": False,
+    "reference_electrode": "fixture",
+    "reference_fill": "fixture",
+    "recorded_reference": "common laboratory",
+    "reference_offset_V": 0.0,
+    "scan_rate_V_s": 0.001,
+    "luggin_distance_m": 0.002,
+    "ir_method": "negligible",
+}
+
+
 def _write_fixture(directory, include_ratio4=False, released=False, cover=True):
     directory.mkdir(parents=True, exist_ok=True)
     meta = {
@@ -17,6 +89,7 @@ def _write_fixture(directory, include_ratio4=False, released=False, cover=True):
         "nacl_M": 0.1,
         "conductivity_S_m": 1.0,
         "reference": "common laboratory",
+        **FIXTURE_MEASUREMENT,
         "ratio4_released": released,
         "length": 0.055,
         "height": 0.01,
@@ -55,6 +128,7 @@ def _write_fixture(directory, include_ratio4=False, released=False, cover=True):
             }
         )
     pd.DataFrame(rows).to_csv(directory / "currents.csv", index=False)
+    _write_passive(directory, [row["specimen_id"] for row in rows])
     span = (-0.70, -0.30) if cover else (-0.40, -0.30)
     pd.DataFrame(
         [
@@ -77,7 +151,12 @@ def _write_fixture(directory, include_ratio4=False, released=False, cover=True):
 
 
 def test_missing_lab(tmp_path):
-    assert missing(tmp_path) == ["metadata.json", "currents.csv", "polarisation.csv"]
+    assert missing(tmp_path) == [
+        "metadata.json",
+        "currents.csv",
+        "polarisation.csv",
+        "passive.csv",
+    ]
     with pytest.raises(SystemExit, match="No synthetic substitute"):
         analyse(tmp_path)
     assert "data/lab/incoming" in RETRY
@@ -90,6 +169,7 @@ def test_fixture_hold_ratio4(tmp_path, monkeypatch):
     (tmp_path / "outputs").mkdir()
     decision = analyse(incoming)
     assert decision["ratio4_held"] is True
+    assert decision["passive_gate"] == "passed"
     assert decision["validation"] == "software fixture only"
     scored = pd.read_csv(tmp_path / "outputs/lab/comparison.csv")
     assert set(scored.ratio) == {0.5, 1.0, 2.0}
@@ -151,7 +231,14 @@ def test_raw_scan_fixture(tmp_path, monkeypatch):
     assert decision["uncertainty"].startswith("withheld")
     assert decision["oxygen_limit"].startswith("withheld")
     assert decision["i_L_A_m2"] is None
+    assert decision["passive_gate"] == "passed"
+    assert decision["measurement"]["scan_rate_V_s"] == pytest.approx(0.001)
+    assert decision["measurement"]["reference_conversion"] == (
+        "already on common laboratory scale"
+    )
+    assert decision["measurement"]["ir_correction"] == "laboratory declared negligible"
     assert (tmp_path / "outputs/lab/comparison.png").is_file()
+    assert (tmp_path / "outputs/lab/passive.csv").is_file()
 
 
 def test_replicate_envelope(tmp_path, monkeypatch):
@@ -290,6 +377,10 @@ def test_measured_oxygen_cap(tmp_path, monkeypatch):
     stainless = replicates.query("metal == 'SS'")
     assert decision["oxygen_limit"] == "measured cathodic plateau"
     assert decision["i_L_A_m2"] == pytest.approx(0.42, abs=0.03)
+    assert decision["oxygen_bath"]["binding"] == "measured i_L bound to this bath"
+    assert decision["oxygen_bath"]["temperature_C"] == pytest.approx(25.0)
+    assert decision["oxygen_bath"]["dissolved_oxygen"] == pytest.approx(8.0)
+    assert decision["oxygen_bath"]["applies_to"] == "this recorded bath only"
     assert stainless.oxygen_plateau.all()
     assert scored.limited_A_m2.notna().all()
     assert (scored.limited_A_m2 <= scored.scan_A_m2 + 1e-9).all()
@@ -308,3 +399,191 @@ def test_mixed_plateau_withholds_cap(tmp_path, monkeypatch):
     assert decision["oxygen_limit"].startswith("withheld")
     assert decision["i_L_A_m2"] is None
     assert scored.limited_A_m2.isna().all()
+
+
+def test_oxygen_limit_needs_numeric_dissolved_oxygen(tmp_path, monkeypatch):
+    incoming = tmp_path / "incoming"
+    _write_fixture(incoming)
+    _write_scan_rows(incoming, (0.40, 0.44))
+    meta = json.loads((incoming / "metadata.json").read_text(encoding="utf8"))
+    meta["dissolved_oxygen"] = "not measured"
+    (incoming / "metadata.json").write_text(json.dumps(meta), encoding="utf8")
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "outputs").mkdir()
+    decision = analyse(incoming)
+    scored = pd.read_csv(tmp_path / "outputs/lab/comparison.csv")
+    assert decision["oxygen_limit"] == (
+        "withheld: dissolved oxygen is not a numeric laboratory value"
+    )
+    assert decision["i_L_A_m2"] is None
+    assert scored.limited_A_m2.isna().all()
+
+
+def test_passive_film_required(tmp_path, monkeypatch):
+    incoming = tmp_path / "incoming"
+    _write_fixture(incoming)
+    passive = pd.read_csv(incoming / "passive.csv")
+    passive.loc[passive.specimen_id == "FIX-1", "appearance"] = "pit"
+    passive.loc[passive.specimen_id == "FIX-1", "pit_or_crevice"] = "yes"
+    passive.to_csv(incoming / "passive.csv", index=False)
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "outputs").mkdir()
+    decision = analyse(incoming)
+    scored = pd.read_csv(tmp_path / "outputs/lab/comparison.csv")
+    assert decision["passive_gate"].startswith("withheld")
+    assert "FIX-1" not in set(scored.specimen_id)
+    assert any(item["specimen_id"] == "FIX-1" for item in decision["withheld_passive"])
+
+
+def test_gap_crevice_withholds_specimen(tmp_path, monkeypatch):
+    incoming = tmp_path / "incoming"
+    _write_fixture(incoming)
+    passive = pd.read_csv(incoming / "passive.csv")
+    passive.loc[
+        (passive.specimen_id == "FIX-2") & (passive.metal == "SS"), "gap_clear"
+    ] = "no"
+    passive.to_csv(incoming / "passive.csv", index=False)
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "outputs").mkdir()
+    decision = analyse(incoming)
+    scored = pd.read_csv(tmp_path / "outputs/lab/comparison.csv")
+    assert "FIX-2" not in set(scored.specimen_id)
+    assert any("gap is not clear" in item["reason"] for item in decision["withheld_passive"])
+
+
+def test_active_stainless_ocp_withholds_scan(tmp_path, monkeypatch):
+    incoming = tmp_path / "incoming"
+    _write_fixture(incoming)
+    passive = pd.read_csv(incoming / "passive.csv")
+    passive.loc[passive.metal == "SS", "ocp_V"] = -0.56
+    passive.to_csv(incoming / "passive.csv", index=False)
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "outputs").mkdir()
+    decision = analyse(incoming)
+    assert decision["scored"] == 0
+    assert decision["passive_gate"].startswith("withheld")
+    assert any(
+        "not noble to carbon steel" in item["reason"]
+        for item in decision["withheld_passive"]
+    )
+
+
+def test_missing_scan_rate(tmp_path, monkeypatch):
+    incoming = tmp_path / "incoming"
+    _write_fixture(incoming)
+    meta = json.loads((incoming / "metadata.json").read_text(encoding="utf8"))
+    meta["scan_rate_V_s"] = None
+    (incoming / "metadata.json").write_text(json.dumps(meta), encoding="utf8")
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "outputs").mkdir()
+    with pytest.raises(ValueError, match="scan_rate_V_s"):
+        analyse(incoming)
+
+
+def test_reference_conversion(tmp_path, monkeypatch):
+    incoming = tmp_path / "incoming"
+    _write_fixture(incoming)
+    meta = json.loads((incoming / "metadata.json").read_text(encoding="utf8"))
+    meta["recorded_reference"] = "Ag/AgCl fixture"
+    meta["reference_offset_V"] = 0.20
+    (incoming / "metadata.json").write_text(json.dumps(meta), encoding="utf8")
+    scans = pd.read_csv(incoming / "polarisation.csv")
+    scans["reference"] = "Ag/AgCl fixture"
+    scans.to_csv(incoming / "polarisation.csv", index=False)
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "outputs").mkdir()
+    decision = analyse(incoming)
+    passive = pd.read_csv(tmp_path / "outputs/lab/passive.csv")
+    assert decision["scored"] == 3
+    assert decision["measurement"]["reference_conversion"] == (
+        "shifted by 0.2 V from Ag/AgCl fixture"
+    )
+    assert decision["derived_kinetics"]["ea"] == pytest.approx(-0.35)
+    assert passive.query("metal == 'SS'").ocp_V.iloc[0] == pytest.approx(0.08)
+
+
+def test_mismatched_scan_reference(tmp_path, monkeypatch):
+    incoming = tmp_path / "incoming"
+    _write_fixture(incoming)
+    scans = pd.read_csv(incoming / "polarisation.csv")
+    scans.loc[scans.metal == "SS", "reference"] = "SCE"
+    scans.to_csv(incoming / "polarisation.csv", index=False)
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "outputs").mkdir()
+    with pytest.raises(ValueError, match="recorded_reference"):
+        analyse(incoming)
+
+
+def test_missing_ir_method(tmp_path, monkeypatch):
+    incoming = tmp_path / "incoming"
+    _write_fixture(incoming)
+    meta = json.loads((incoming / "metadata.json").read_text(encoding="utf8"))
+    meta["ir_method"] = None
+    (incoming / "metadata.json").write_text(json.dumps(meta), encoding="utf8")
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "outputs").mkdir()
+    with pytest.raises(ValueError, match="ir_method"):
+        analyse(incoming)
+
+
+def test_ir_resistance_correction(tmp_path, monkeypatch):
+    incoming = tmp_path / "incoming"
+    _write_fixture(incoming)
+    area = 1e-4
+    resistance = 50.0
+    rows = []
+    for metal, ecorr, rp in (("CS", -0.55, 0.05), ("SS", -0.35, 0.10)):
+        for potential in np.linspace(-0.70, -0.30, 21):
+            current = (potential - ecorr) / rp
+            rows.append(
+                {
+                    "metal": metal,
+                    "scan_id": metal.lower(),
+                    "E_V": potential + current * area * resistance,
+                    "j_A_m2": current,
+                    "reference": "common laboratory",
+                }
+            )
+    pd.DataFrame(rows).to_csv(incoming / "polarisation.csv", index=False)
+    meta = json.loads((incoming / "metadata.json").read_text(encoding="utf8"))
+    for key in ("ea", "ec", "ra", "rc"):
+        meta[key] = None
+    meta["ir_method"] = "resistance"
+    meta["uncompensated_ohm"] = resistance
+    meta["scan_area_m2"] = area
+    (incoming / "metadata.json").write_text(json.dumps(meta), encoding="utf8")
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "outputs").mkdir()
+    decision = analyse(incoming)
+    assert decision["measurement"]["ir_correction"] == "E = E_meas - j A Ru"
+    assert decision["derived_kinetics"]["ea"] == pytest.approx(-0.55, abs=2e-3)
+    assert decision["derived_kinetics"]["ec"] == pytest.approx(-0.35, abs=2e-3)
+
+
+def test_ir_fold_rejected(tmp_path, monkeypatch):
+    incoming = tmp_path / "incoming"
+    _write_fixture(incoming)
+    rows = []
+    for metal in ("CS", "SS"):
+        for potential, current in ((-0.70, 0.0), (-0.60, 2.0), (-0.50, 2.1)):
+            rows.append(
+                {
+                    "metal": metal,
+                    "scan_id": metal.lower(),
+                    "E_V": potential,
+                    "j_A_m2": current,
+                    "reference": "common laboratory",
+                }
+            )
+    pd.DataFrame(rows).to_csv(incoming / "polarisation.csv", index=False)
+    meta = json.loads((incoming / "metadata.json").read_text(encoding="utf8"))
+    for key in ("ea", "ec", "ra", "rc"):
+        meta[key] = None
+    meta["ir_method"] = "resistance"
+    meta["uncompensated_ohm"] = 1000.0
+    meta["scan_area_m2"] = 1e-4
+    (incoming / "metadata.json").write_text(json.dumps(meta), encoding="utf8")
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "outputs").mkdir()
+    with pytest.raises(ValueError, match="folded"):
+        analyse(incoming)

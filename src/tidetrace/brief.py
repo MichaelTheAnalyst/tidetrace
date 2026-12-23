@@ -10,13 +10,14 @@ from matplotlib.figure import Figure
 
 from .model import D, field
 
-navy = "#122d49"
-teal = "#00756e"
-copper = "#a84d23"
+navy = "#102433"
+teal = "#1A7A72"
+copper = "#B85A32"
+paper = "#F3EEE4"
 
 
 def maps(cases, solutions, mesh_on=False):
-    fig = Figure(figsize=(11, 3.2), layout="constrained")
+    fig = Figure(figsize=(11, 3.2), layout="constrained", facecolor=paper)
     axes = fig.subplots(1, len(cases), squeeze=False)[0]
     low = min(s[3].min() for s in solutions)
     high = max(s[3].max() for s in solutions)
@@ -71,6 +72,7 @@ def maps(cases, solutions, mesh_on=False):
             title=f"SS / CS   {c['ratio']:g}×",
         )
         ax.set_aspect("equal")
+        ax.set_facecolor(paper)
         ax.spines[:].set_visible(False)
     fig.colorbar(pc, ax=axes.tolist(), label="Solution potential (V)", shrink=0.72)
     return fig

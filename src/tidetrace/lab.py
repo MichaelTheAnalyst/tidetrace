@@ -21,8 +21,19 @@ from .kinetics import (
 from .model import field, field_laws
 
 INCOMING = Path("data/lab/incoming")
-REQUIRED = ("metadata.json", "currents.csv", "polarisation.csv")
+REQUIRED = ("metadata.json", "currents.csv", "polarisation.csv", "passive.csv")
 OPTIONAL = ("controls.csv", "traces.csv")
+PASSIVE_COLUMNS = {
+    "specimen_id",
+    "metal",
+    "role",
+    "ocp_V",
+    "appearance",
+    "pit_or_crevice",
+    "gap_clear",
+    "mask_edge_clear",
+    "flag",
+}
 RETRY = (
     "Laboratory couple currents are missing. Copy data/lab/templates into "
     "data/lab/incoming, fill every required field from the laboratory record, "
@@ -43,7 +54,8 @@ def load(directory=INCOMING):
     meta = json.loads((directory / "metadata.json").read_text(encoding="utf8"))
     currents = pd.read_csv(directory / "currents.csv")
     scans = pd.read_csv(directory / "polarisation.csv")
-    return meta, currents, scans
+    passive = pd.read_csv(directory / "passive.csv")
+    return meta, currents, scans, passive
 
 
 def _require_meta(meta):
@@ -65,6 +77,18 @@ def _require_meta(meta):
         "n",
         "F",
         "eta",
+        "temperature_C",
+        "dissolved_oxygen",
+        "pH",
+        "aeration",
+        "stirred",
+        "reference_electrode",
+        "reference_fill",
+        "recorded_reference",
+        "reference_offset_V",
+        "scan_rate_V_s",
+        "luggin_distance_m",
+        "ir_method",
     ]
     blank = [key for key in needed if meta.get(key) in (None, "")]
     if blank:
@@ -73,6 +97,99 @@ def _require_meta(meta):
         raise ValueError("This protocol requires CS1018 and 304L")
     if float(meta.get("nacl_M", 0)) != 0.1:
         raise ValueError("This protocol requires 0.1 M NaCl")
+    if not np.isfinite(float(meta["temperature_C"])):
+        raise ValueError("temperature_C must be finite")
+    if not np.isfinite(float(meta["pH"])):
+        raise ValueError("pH must be finite")
+    if float(meta["scan_rate_V_s"]) <= 0:
+        raise ValueError("scan_rate_V_s must be positive")
+    if float(meta["luggin_distance_m"]) < 0:
+        raise ValueError("luggin_distance_m must be zero or positive")
+    if not isinstance(meta["stirred"], bool):
+        raise TypeError("stirred must be true or false")
+    offset = float(meta["reference_offset_V"])
+    if not np.isfinite(offset):
+        raise ValueError("reference_offset_V must be finite")
+    if meta["recorded_reference"] == "common laboratory" and offset != 0:
+        raise ValueError("reference_offset_V must be 0 when potentials are already on the common laboratory scale")
+    if meta["ir_method"] not in {"resistance", "instrument", "negligible"}:
+        raise ValueError("ir_method must be resistance, instrument or negligible")
+    if meta["ir_method"] == "resistance":
+        missing_ir = [
+            key
+            for key in ("uncompensated_ohm", "scan_area_m2")
+            if meta.get(key) in (None, "")
+        ]
+        if missing_ir:
+            raise ValueError("Incomplete metadata: " + ", ".join(missing_ir))
+        if float(meta["uncompensated_ohm"]) < 0 or float(meta["scan_area_m2"]) <= 0:
+            raise ValueError("uncompensated_ohm and scan_area_m2 must be physical")
+
+
+def _shift_column(frame, column, offset):
+    if column in frame.columns:
+        frame[column] = frame[column].astype(float) + offset
+    return frame
+
+
+def _convert_reference(meta, currents, scans, passive):
+    recorded = str(meta["recorded_reference"])
+    offset = float(meta["reference_offset_V"])
+    if "reference" in scans.columns:
+        labels = scans.reference.astype("string").fillna("").str.strip()
+        if labels.eq("").any() or not labels.eq(recorded).all():
+            raise ValueError("polarisation.csv reference must match recorded_reference")
+    currents = _shift_column(currents.copy(), "mixed_V", offset)
+    scans = scans.copy()
+    for column in ("E_V", "E_min_V", "E_max_V"):
+        scans = _shift_column(scans, column, offset)
+    if "reference" in scans.columns:
+        scans["reference"] = "common laboratory"
+    passive = _shift_column(passive.copy(), "ocp_V", offset)
+    converted = dict(meta)
+    for key in ("ea", "ec"):
+        if converted.get(key) not in (None, ""):
+            converted[key] = float(converted[key]) + offset
+    converted["reference_conversion"] = (
+        "already on common laboratory scale"
+        if offset == 0 and recorded == "common laboratory"
+        else f"shifted by {offset:g} V from {recorded}"
+    )
+    return converted, currents, scans, passive
+
+
+def _correct_ir(meta, scans):
+    method = meta["ir_method"]
+    corrected = scans.copy()
+    if method != "resistance":
+        return corrected, {
+            "ir_method": method,
+            "ir_correction": "instrument already compensated"
+            if method == "instrument"
+            else "laboratory declared negligible",
+        }
+    if not _raw_scans(corrected):
+        raise ValueError("IR resistance correction needs raw E_V and j_A_m2 points")
+    drop = (
+        corrected.j_A_m2.astype(float)
+        * float(meta["scan_area_m2"])
+        * float(meta["uncompensated_ohm"])
+    )
+    corrected["E_V"] = corrected.E_V.astype(float) - drop
+    group_cols = ["metal", "scan_id"] if "scan_id" in corrected.columns else ["metal"]
+    for _, group in corrected.groupby(group_cols):
+        order = group.sort_index()
+        potential = order.E_V.to_numpy(float)
+        if len(potential) >= 2:
+            delta = np.diff(potential)
+            if not (np.all(delta > 0) or np.all(delta < 0)):
+                raise ValueError("IR correction folded the polarisation scan")
+    return corrected, {
+        "ir_method": method,
+        "ir_correction": "E = E_meas - j A Ru",
+        "uncompensated_ohm": float(meta["uncompensated_ohm"]),
+        "scan_area_m2": float(meta["scan_area_m2"]),
+    }
 
 
 def _config(meta, ratio):
@@ -137,6 +254,42 @@ def _laws(scans, meta):
         None,
         None,
     )
+
+
+def _numeric_oxygen(value):
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if np.isfinite(number) else None
+
+
+def _bind_oxygen(meta, oxygen):
+    dissolved = _numeric_oxygen(meta.get("dissolved_oxygen"))
+    bath = {
+        "temperature_C": float(meta["temperature_C"]),
+        "dissolved_oxygen": dissolved
+        if dissolved is not None
+        else meta.get("dissolved_oxygen"),
+        "dissolved_oxygen_unit": meta.get("dissolved_oxygen_unit"),
+        "aeration": meta["aeration"],
+        "stirred": bool(meta["stirred"]),
+        "applies_to": "this recorded bath only",
+    }
+    if oxygen["limits"] is None:
+        bath["binding"] = "withheld: no measured plateau"
+        return oxygen, bath
+    if dissolved is None:
+        withheld = {
+            **oxygen,
+            "limits": None,
+            "i_L_A_m2": None,
+            "status": "withheld: dissolved oxygen is not a numeric laboratory value",
+        }
+        bath["binding"] = withheld["status"]
+        return withheld, bath
+    bath["binding"] = "measured i_L bound to this bath"
+    return oxygen, bath
 
 
 def _ss_limits(replicates, guess):
@@ -216,7 +369,9 @@ def _integrate_traces(directory, currents, meta):
         order = np.argsort(times)
         times = times[order]
         current = group.current_A.to_numpy(float)[order]
-        mixed = group.mixed_V.to_numpy(float)[order]
+        mixed = group.mixed_V.to_numpy(float)[order] + float(
+            meta.get("reference_offset_V", 0)
+        )
         if np.any(np.diff(times) <= 0):
             withheld.append({"specimen_id": specimen, "reason": "time is not increasing"})
             continue
@@ -251,6 +406,96 @@ def _integrate_traces(directory, currents, meta):
     return updated, pd.DataFrame(summaries), withheld
 
 
+def _token(value):
+    if pd.isna(value):
+        return ""
+    return str(value).strip().lower()
+
+
+def _passive_gate(passive, currents, scans):
+    if not PASSIVE_COLUMNS.issubset(passive.columns):
+        raise ValueError("passive.csv is missing required columns")
+    if passive.empty:
+        raise ValueError("passive.csv has no specimen rows")
+    table = passive.copy()
+    table["specimen_id"] = table.specimen_id.astype("string")
+    table["metal"] = table.metal.map(_token).str.upper()
+    table["role"] = table.role.map(_token)
+    table["appearance"] = table.appearance.map(_token)
+    table["pit_or_crevice"] = table.pit_or_crevice.map(_token)
+    table["gap_clear"] = table.gap_clear.map(_token)
+    table["mask_edge_clear"] = table.mask_edge_clear.map(_token)
+    table["flag"] = table.flag.astype("string").fillna("").str.strip()
+    withheld = []
+    stainless = table.query("metal == 'SS'")
+    if stainless.empty:
+        raise ValueError("passive.csv needs stainless rows")
+    if _raw_scans(scans) and not stainless.role.eq("uncoupled").any():
+        withheld.append(
+            {
+                "specimen_id": None,
+                "reason": "uncoupled stainless passive record missing",
+            }
+        )
+    cs_ocp = table.query("metal == 'CS' and ocp_V.notna()")
+    for row in stainless.itertuples(index=False):
+        reasons = []
+        if row.flag:
+            reasons.append("passive flag")
+        if not np.isfinite(row.ocp_V):
+            reasons.append("stainless open-circuit potential missing")
+        if row.appearance != "intact":
+            reasons.append("stainless appearance is not intact")
+        if row.pit_or_crevice != "no":
+            reasons.append("pit or crevice recorded")
+        if row.role == "coupled":
+            if row.gap_clear != "yes":
+                reasons.append("gap is not clear")
+            if row.mask_edge_clear != "yes":
+                reasons.append("mask edge is not clear")
+        partner = cs_ocp.query("specimen_id == @row.specimen_id")
+        if partner.empty and row.role == "uncoupled":
+            partner = cs_ocp.query("role == 'uncoupled'")
+        if partner.empty:
+            reasons.append("carbon-steel open-circuit potential missing")
+        elif np.isfinite(row.ocp_V) and float(row.ocp_V) <= float(partner.ocp_V.mean()):
+            reasons.append("stainless open-circuit potential is not noble to carbon steel")
+        if reasons:
+            withheld.append(
+                {
+                    "specimen_id": row.specimen_id,
+                    "reason": "; ".join(reasons),
+                    "ocp_V": None if not np.isfinite(row.ocp_V) else float(row.ocp_V),
+                    "appearance": row.appearance,
+                }
+            )
+    coupled_ids = set(currents.specimen_id.astype("string"))
+    recorded = set(stainless.query("role == 'coupled'").specimen_id)
+    for specimen in sorted(coupled_ids - recorded):
+        withheld.append(
+            {
+                "specimen_id": specimen,
+                "reason": "coupled stainless passive record missing",
+            }
+        )
+    failed_coupled = {
+        item["specimen_id"]
+        for item in withheld
+        if item["specimen_id"] in coupled_ids
+    }
+    scan_failed = any(
+        item["specimen_id"] not in coupled_ids for item in withheld
+    )
+    status = "passed" if not withheld else "withheld: stainless passivity not shown"
+    return {
+        "status": status,
+        "withheld": withheld,
+        "failed_coupled": failed_coupled,
+        "scan_failed": scan_failed,
+        "ss_rows": len(stainless),
+    }
+
+
 def _coverage(scans, mixed):
     windows = {}
     if _raw_scans(scans):
@@ -269,14 +514,18 @@ def _coverage(scans, mixed):
 
 
 def analyse(directory=INCOMING):
-    meta, currents, scans = load(directory)
+    meta, currents, scans, passive = load(directory)
     _require_meta(meta)
+    meta, currents, scans, passive = _convert_reference(meta, currents, scans, passive)
+    scans, ir_record = _correct_ir(meta, scans)
+    passive_gate = _passive_gate(passive, currents, scans)
     currents, trace_summary, trace_withheld = _integrate_traces(directory, currents, meta)
     laws, derived, replicates, summaries = _laws(scans, meta)
     meta = {**meta, **derived}
     oxygen = _ss_limits(
         replicates, float(meta["ec"]) if meta.get("ec") not in (None, "") else -0.35
     )
+    oxygen, oxygen_bath = _bind_oxygen(meta, oxygen)
     limited_laws = (
         cap_laws(laws, oxygen["i_L_A_m2"])
         if laws is not None and oxygen["limits"] is not None
@@ -317,6 +566,28 @@ def analyse(directory=INCOMING):
     rows = []
     withheld = []
     for row in usable.itertuples(index=False):
+        if passive_gate["scan_failed"]:
+            withheld.append(
+                {
+                    "specimen_id": row.specimen_id,
+                    "reason": "uncoupled stainless passivity not shown",
+                }
+            )
+            continue
+        if str(row.specimen_id) in passive_gate["failed_coupled"]:
+            match = next(
+                item
+                for item in passive_gate["withheld"]
+                if item["specimen_id"] == str(row.specimen_id)
+                or item["specimen_id"] == row.specimen_id
+            )
+            withheld.append(
+                {
+                    "specimen_id": row.specimen_id,
+                    "reason": match["reason"],
+                }
+            )
+            continue
         covered, windows = _coverage(scans, float(row.mixed_V))
         if not covered:
             withheld.append(
@@ -405,6 +676,7 @@ def analyse(directory=INCOMING):
         replicate_table.to_csv(directory_out / "replicates.csv", index=False)
     usable.to_csv(directory_out / "accepted.csv", index=False)
     bad.to_csv(directory_out / "rejected.csv", index=False)
+    passive.to_csv(directory_out / "passive.csv", index=False)
     if trace_summary is not None:
         trace_summary.to_csv(directory_out / "traces.csv", index=False)
     result.to_csv(directory_out / "comparison.csv", index=False)
@@ -437,6 +709,9 @@ def analyse(directory=INCOMING):
         "rejected": len(bad),
         "scored": len(result),
         "withheld_coverage": withheld,
+        "passive_gate": passive_gate["status"],
+        "withheld_passive": passive_gate["withheld"],
+        "ss_passive_rows": passive_gate["ss_rows"],
         "fitted_parameters": 0,
         "derived_kinetics": {key: float(value) for key, value in derived.items()},
         "isolated_cs_A_m2": isolated,
@@ -444,6 +719,21 @@ def analyse(directory=INCOMING):
         "oxygen_limit": oxygen["status"],
         "i_L_A_m2": oxygen["i_L_A_m2"],
         "dissolved_oxygen": meta.get("dissolved_oxygen"),
+        "oxygen_bath": oxygen_bath,
+        "measurement": {
+            "temperature_C": float(meta["temperature_C"]),
+            "pH": float(meta["pH"]),
+            "aeration": meta["aeration"],
+            "stirred": bool(meta["stirred"]),
+            "reference_electrode": meta["reference_electrode"],
+            "reference_fill": meta["reference_fill"],
+            "recorded_reference": meta["recorded_reference"],
+            "reference_offset_V": float(meta["reference_offset_V"]),
+            "reference_conversion": meta["reference_conversion"],
+            "scan_rate_V_s": float(meta["scan_rate_V_s"]),
+            "luggin_distance_m": float(meta["luggin_distance_m"]),
+            **ir_record,
+        },
         "cs_replicates": 0 if summaries is None else len(summaries["CS"]),
         "ss_replicates": 0 if summaries is None else len(summaries["SS"]),
         "uncertainty": "scan-replicate envelope"
@@ -458,7 +748,7 @@ def analyse(directory=INCOMING):
         "validation": "software fixture only"
         if meta.get("fixture")
         else "withheld"
-        if result.empty or hold or withheld
+        if result.empty or hold or withheld or passive_gate["withheld"]
         else "pilot comparison only",
     }
     if not result.empty:

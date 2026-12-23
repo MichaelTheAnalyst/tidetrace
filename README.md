@@ -110,17 +110,49 @@ The public depth rows cannot be animated as sensor data from one specimen, becau
 
 ## 11. Show the calculation to someone who did not write it
 
-The Streamlit app is an offline research prototype. **Compare designs** puts two masks on the same colour scale. **Physics** shows the mesh, potential, current arrows and surface profile. **Evidence** keeps verification, the published-current gate, the kinetics comparison and the withheld validation on one page. **Replay** steps through the invented readings. **Engineering brief** exports assumptions, inputs, figures and the validation status.
+The Streamlit app is an offline research prototype. **Compare designs** puts two masks on the same colour scale. **Physics** shows the mesh, potential, current arrows, surface profile and the named geometry, kinetics and conversion cards. **Evidence** keeps verification, the published-current gate, the kinetics comparison, the nine laboratory gates and the withheld validation on one page. **Replay** steps through the invented readings. **Engineering brief** exports assumptions, inputs, figures and the validation status.
 
 The interface uses computed results. A changed mask must change the cached case. An invalid input must not leave a stale plot on the screen. The brief does not recommend a real design.
+
+The colours carry the reading. Deep navy is the working frame. Warm paper is the reading surface. Copper marks the carbon-steel anode. Teal marks the stainless cathode. Amber marks withheld evidence, so a missing validation stays visible as unfinished work.
+
+![Physics page with named parameter cards](outputs/dashboard-physics.jpg)
+
+![Evidence page with the withheld-validation banner](outputs/dashboard-evidence-top.jpg)
 
 ## 12. Make the next measurement possible
 
 The missing evidence is a fresh CS1018 / 304L pair in 0.1 M NaCl, with measured conductivity, uncoupled scans that cover the mixed potential, and zero-resistance current. The carbon steel stays 10 × 10 mm. The gap stays 2 mm. Stainless masks give ratios 0.5, 1, 2 and 4. Ratio 4 stays hidden until the inputs are frozen. Isolated carbon-steel controls are recorded separately from couple current.
 
-The laboratory templates accept raw scan points, more than one scan per alloy, optional control coupons, and optional zero-resistance traces. Repeated scans produce an input envelope from the measured curves. That envelope is the spread of the measured curves. Stainless scans that flatten on the cathodic branch supply a measured oxygen limit. Until those files exist, `study --lab` stops. It does not fill the gap with synthetic current.
+Until those files exist, `study --lab` stops. It does not fill the gap with synthetic current. No coupon from that protocol has been measured.
 
-No coupon from that protocol has been measured.
+![Laboratory gates waiting for files](outputs/dashboard-evidence.jpg)
+
+## 13. Add the laboratory checks that a textbook couple actually needs
+
+After the solver and the public-data refusals were in place, the remaining risk was a laboratory file that looked complete and still described the wrong experiment. Two corrosion handbooks were used as a checklist, not as a source of alloy numbers: Ahmad, *Principles of Corrosion Engineering and Corrosion Control*, and Roberge, *Handbook of Corrosion Engineering*. The useful points were practical. A stainless cathode must still be passive. A polarisation scan is only as good as its reference, scan rate and IR drop. An oxygen limit belongs to a named bath. A couple current is a time series, not a single printed number.
+
+Those points became gates. Each gate can withhold a specimen. None of them invents a missing measurement.
+
+**Replicate scans.** One polarisation curve per alloy is not enough to know the input spread. Laboratory ingest builds one law per `scan_id`. When each alloy has at least two scans, every carbon-steel and stainless pair is pushed through the scan finite-element model. The result is an input envelope from the measured curves. A single scan withholds that envelope.
+
+**Time-resolved couple current.** A zero-resistance ammeter records current against time. Optional `traces.csv` is integrated for charge. Duplicate timestamps, flagged rows and gaps longer than `max_gap_s` withhold that specimen. A missing interval is not filled with zero.
+
+**Measured oxygen limit.** Stainless scans are searched for a cathodic plateau. The cathodic window starts 20 mV below the stainless intercept and must span at least 80 mV. The most cathodic third is accepted only when the current has risen, that third is flatter than the earlier branch, and `|j|` varies by at most 15%. A scan that is already flat across the whole cathodic window is also accepted. The cap is applied only when every stainless replicate shows a plateau. If any scan lacks a plateau, the oxygen limit is withheld. The borrowed 0.33 A/m² value is not substituted.
+
+**Oxygen-limit bath binding.** A measured `i_L` is withheld unless dissolved oxygen is a numeric laboratory value. An accepted limit is stored with the recorded temperature, dissolved oxygen, aeration and stirring. It applies only to that bath.
+
+**Passive 304L gate.** The coplanar model treats 304L as a passive cathode. `passive.csv` records open-circuit potential, appearance, pits or crevices, and, for coupled stainless coupons, a clear gap and mask edge. Stainless open-circuit potential must be noble to carbon steel on the same reference. A failed stainless record withholds that specimen. These checks are frozen laboratory rules. They are not a fitted potential threshold.
+
+**Polarisation measurement record.** A scan is usable only with the record that produced it. Laboratory ingest requires temperature, dissolved oxygen, pH, aeration, stirring, reference electrode, filling solution, scan rate and Luggin distance.
+
+**Reference conversion.** All scan, mixed and open-circuit potentials are shifted onto the common laboratory scale by the documented `reference_offset_V`. If the files are already on that scale, the offset is zero. The analysis does not insert a handbook conversion constant.
+
+**IR correction.** The finite-element model already includes electrolyte resistance. The polarisation curves need their own IR record. `ir_method` must be `resistance`, `instrument` or `negligible`. Resistance correction uses the laboratory uncompensated resistance and scan-coupon area: `E = E_meas - j A Ru`. Positive `j` is anodic. If the instrument already compensated the drop, or the laboratory declared the remaining drop negligible, the scans are left unchanged and that choice is stored. A resistance is not invented from conductivity or Luggin distance. A correction that folds the scan is rejected.
+
+**Ratio 4 hold.** The largest stainless mask stays out of the fit until the inputs are frozen. That hold is a laboratory rule, not a numerical convenience.
+
+The templates for these files live in `data/lab/templates`. The protocol is `experiments/coupon-protocol.md`. The Evidence page lists each gate and its current status. Today every laboratory gate reads `waiting for laboratory files`.
 
 ## What this project can and cannot say
 
@@ -173,8 +205,8 @@ Open the printed local URL. **Reset offline example** restores the default compa
 
 | Page | What it is for |
 |---|---|
-| [Project story](docs/story.md) | The same sequence in a shorter narrative |
-| [Physics](docs/physics.md) | Signs, weak form, Faraday conversion, scan interpolation, oxygen limit |
+| [Project story](docs/story.md) | The same sequence in a shorter narrative, including the later laboratory gates |
+| [Physics](docs/physics.md) | Signs, weak form, Faraday conversion, scan interpolation, oxygen limit, passive gate, IR correction |
 | [Research note](docs/research-note.md) | Question, verification, results, failures, next measurement |
 | [Evidence](docs/evidence.md) and [data audit](docs/data-audit.md) | What was measured, and what was missing |
 | [External validation](docs/external-validation.md) | Why public couple currents were not scored |

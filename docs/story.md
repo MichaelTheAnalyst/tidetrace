@@ -80,7 +80,9 @@ The public depth rows cannot be animated as sensor data from one specimen. The r
 
 ## Step 8. Show the calculation to someone who did not write it
 
-The Streamlit app is an offline research prototype. It compares two masks on the same colour scale, shows the mesh and current arrows, and keeps evidence, replay and the engineering brief on separate pages. The brief exports assumptions, inputs, figures and the validation status. It does not recommend a real design.
+The Streamlit app is an offline research prototype. It compares two masks on the same colour scale, shows the mesh and current arrows, and keeps evidence, replay and the engineering brief on separate pages. The Physics page now names the geometry, the illustrative kinetics and the Faraday conversion in cards, so the numbers are not buried in a raw parameter dump. The Evidence page lists the nine laboratory gates beside the withheld validation. The brief exports assumptions, inputs, figures and the validation status. It does not recommend a real design.
+
+The colours follow the same reading. Copper is the anode. Teal is the cathode. Amber is withheld evidence. Navy and warm paper keep the page readable.
 
 The interface uses computed results. A changed mask must change the cached case. An invalid input must not leave a stale plot on the screen.
 
@@ -88,9 +90,17 @@ The interface uses computed results. A changed mask must change the cached case.
 
 The missing evidence is a fresh CS1018 / 304L pair in 0.1 M NaCl, with conductivity, uncoupled scans that cover the mixed potential, and zero-resistance current. Ratio 4 stays hidden until those inputs are frozen. Isolated carbon-steel controls are recorded separately.
 
-The laboratory templates accept raw scan points, more than one scan per alloy, optional control coupons, and optional zero-resistance traces. Repeated scans produce an input envelope. That envelope is the spread of the measured curves. Stainless scans that flatten on the cathodic branch supply a measured oxygen limit from the same coupons.
+The laboratory templates accept raw scan points, more than one scan per alloy, a 304L passive-state record, optional control coupons, and optional zero-resistance traces. Repeated scans produce an input envelope. That envelope is the spread of the measured curves. A couple current is integrated from a time series. A missing interval is not filled with zero.
 
-Until those files exist, `study --lab` stops. It does not fill the gap with synthetic current.
+## Step 10. Add the checks a real couple file still needs
+
+After the solver was verified and the public files had been refused, the remaining risk was a laboratory record that looked complete and still described the wrong experiment. Two corrosion handbooks were used as a checklist: Ahmad, *Principles of Corrosion Engineering and Corrosion Control*, and Roberge, *Handbook of Corrosion Engineering*. They were not used as a source of alloy numbers.
+
+The useful points were practical. Stainless steel must still be passive. A scan needs its reference, scan rate and IR record. An oxygen limit belongs to a named bath. Those points became gates.
+
+Stainless scans that flatten on the cathodic branch supply a measured oxygen limit from the same coupons, bound to the recorded temperature, dissolved oxygen, aeration and stirring. The stainless steel must stay intact and noble to carbon steel, with a clear gap and mask edge, before a couple current is scored. The scan record must name the reference electrode, scan rate, Luggin distance and bath conditions. Every potential must sit on one documented laboratory scale. Raw scans are IR-corrected from a measured uncompensated resistance, unless the laboratory recorded that the drop was already compensated or negligible. A folded corrected scan is rejected.
+
+Until those files exist, `study --lab` stops. It does not fill the gap with synthetic current. The Evidence page shows each gate as waiting for laboratory files.
 
 ## What the linear model can still get wrong
 

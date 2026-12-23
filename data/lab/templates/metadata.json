@@ -6,8 +6,19 @@
   "temperature_C": null,
   "conductivity_S_m": null,
   "dissolved_oxygen": null,
+  "dissolved_oxygen_unit": null,
   "pH": null,
+  "aeration": null,
+  "stirred": null,
   "reference_electrode": null,
+  "reference_fill": null,
+  "recorded_reference": null,
+  "reference_offset_V": null,
+  "scan_rate_V_s": null,
+  "luggin_distance_m": null,
+  "ir_method": null,
+  "uncompensated_ohm": null,
+  "scan_area_m2": null,
   "reference": "common laboratory",
   "ratio4_released": false,
   "max_gap_s": 60,
@@ -27,5 +38,5 @@
   "n": 2,
   "F": 96485.33212,
   "eta": 1,
-  "notes": "Replace every null from the laboratory record. Leave ea, ec, ra and rc null when polarisation.csv contains raw E_V and j_A_m2 points. Those scans must cover the mixed potential. Continue stainless scans into the cathodic plateau if a measured oxygen limit is required. Do not enter 0.33 as i_L."
+  "notes": "Replace every null from the laboratory record. Leave ea, ec, ra and rc null when polarisation.csv contains raw E_V and j_A_m2 points. Those scans must cover the mixed potential. Continue stainless scans into the cathodic plateau if a measured oxygen limit is required. Do not enter 0.33 as i_L. Fill passive.csv before scoring: 304L must stay intact and noble to carbon steel. Record the reference electrode, fill, scan rate and Luggin distance. Put recorded_reference on the scale used in the files. Set reference_offset_V to the laboratory conversion onto the common laboratory scale, or 0 if the files are already converted. Set ir_method to resistance, instrument or negligible. Resistance correction needs uncompensated_ohm and scan_area_m2 from the laboratory record."
 }
