@@ -1,0 +1,9 @@
+{
+  "quantitative_fem_validation": "withheld",
+  "candidates": 15,
+  "passed": 0,
+  "chen_ss_covered": false,
+  "chen_cs_covered": true,
+  "fitted_parameters": 0,
+  "fem_error_reported": false
+}

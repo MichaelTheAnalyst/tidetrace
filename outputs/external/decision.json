@@ -1,0 +1,18 @@
+{
+  "quantitative_validation": "withheld",
+  "missing": [
+    "section area weights",
+    "matched conductivity",
+    "verified kinetics over operating range",
+    "comparable geometry"
+  ],
+  "equal_section_means_overlap": false,
+  "profile_count": 1,
+  "fitted_parameters": 0,
+  "simulated_positive_contrasts": 60,
+  "simulated_contrasts": 60,
+  "observed_direction": {
+    "SS400": "higher near joint",
+    "SUS304": "unresolved"
+  }
+}

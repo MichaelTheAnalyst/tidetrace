@@ -1,0 +1,13 @@
+.venv/
+.venv-linux/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+data/raw/
+data/lab/incoming/
+outputs/audit/
+outputs/lab/
+*.log
+.env
+.env.*

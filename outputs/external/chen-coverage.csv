@@ -1,0 +1,7 @@
+cathode,metal,ocp_V,scan_low_V,scan_high_V,mixed_V,gap_below_scan_V,covered,ig_uA_cm2
+304 cold rolled plate,CS,-0.6481,-0.7481,-0.4681,-0.6517,0.0,True,49.4
+304 cold rolled plate,SS,-0.2135,-0.3135,-0.0335,-0.6517,0.33819999999999995,False,49.4
+304 hot rolled plate,CS,-0.6481,-0.7481,-0.4681,-0.6514,0.0,True,51.6
+304 hot rolled plate,SS,-0.2281,-0.3281,-0.048100000000000004,-0.6514,0.3233,False,51.6
+316L stainless steel,CS,-0.6481,-0.7481,-0.4681,-0.6463,0.0,True,48.0
+316L stainless steel,SS,-0.2334,-0.33340000000000003,-0.0534,-0.6463,0.31289999999999996,False,48.0

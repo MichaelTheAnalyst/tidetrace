@@ -1,0 +1,9 @@
+check,error,limit,passed
+fine_current_change,0.0001520722558274734,0.02,True
+max_balance,9.619917787026586e-12,1e-06,True
+slab_max_error,5.115907697472721e-13,1e-09,True
+equal_A,5.307976280732874e-16,1e-12,True
+mirror_relative,1.828759366162558e-12,0.001,True
+conductive_relative,9.260320511739195e-06,0.001,True
+hand_1,2.7755575615628914e-17,1e-13,True
+hand_3,8.326672684688674e-17,1e-13,True

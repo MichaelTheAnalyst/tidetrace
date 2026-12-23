@@ -1,0 +1,168 @@
+{
+  "search_date": "2026-12-23",
+  "scope": "Targeted public search for carbon steel / stainless steel galvanic measurements in aqueous NaCl. Not a systematic review.",
+  "repositories": ["Zenodo", "Figshare", "Mendeley Data", "OSTI", "PMC", "J-STAGE", "publisher pages"],
+  "candidates": [
+    {
+      "id": "varela-1996",
+      "citation": "Varela, Kurata and Sanada, WIT Trans. Modelling Simulation 13 (1996), doi:10.2495/BT960351",
+      "read": "full local PDF",
+      "sha256_local": "3979ccca6de08d3ada19c5ee5aa6b5f73dd3c7d322f3475077c6038f1ee45558",
+      "pair": "SS400 / SUS304",
+      "electrolyte": "3.5 wt% NaCl, CO2-saturated, 50 C, flowing 0.6 L/h autoclave",
+      "quantity": "segment current-density magnitudes, Figure 3 circles",
+      "failed_rules": [2, 4, 6, 7, 8],
+      "notes": "Stacked segmented autoclave, Figure 1. Polarisation coupons 1 cm x 1 cm cannot be assigned to the current segments. Equal-section charge balance fails. Conductivity not reported."
+    },
+    {
+      "id": "chen-ren-2017",
+      "citation": "Chen and Ren, IOP Conf. Ser.: Mater. Sci. Eng. 274 (2017) 012099, doi:10.1088/1757-899X/274/1/012099",
+      "read": "full local PDF, CC BY 3.0",
+      "sha256_local": "4c23d7f93d20bfa6559fc8c4a6f29accd1e4f95c3a0ec51e8a50ad2c95bf9980",
+      "pair": "Q345R / 304 cold, 304 hot, 201, 316L",
+      "electrolyte": "3.5% NaCl, pH 7, 40 C, 500 mL",
+      "quantity": "Table 4 galvanic current density after about 600 s, Figure 4",
+      "failed_rules": [4, 5, 6, 8],
+      "notes": "Two 1 cm2 cylinders. Separation, orientation and bath geometry omitted. Polarisation scanned only -100 to +180 mV versus open circuit. Stainless mixed potentials lie hundreds of millivolts below that window. Table 2 open-circuit and Table 3 Tafel Ecorr disagree.",
+      "scan_minus_V": 0.100,
+      "scan_plus_V": 0.180,
+      "couples": [
+        {"cathode": "304 cold rolled plate", "ocp_cs_V": -0.6481, "ocp_ss_V": -0.2135, "ecorr_cs_V": -0.7046, "ecorr_ss_V": -0.2563, "mixed_V": -0.6517, "ig_uA_cm2": 49.4},
+        {"cathode": "304 hot rolled plate", "ocp_cs_V": -0.6481, "ocp_ss_V": -0.2281, "ecorr_cs_V": -0.7046, "ecorr_ss_V": -0.2463, "mixed_V": -0.6514, "ig_uA_cm2": 51.6},
+        {"cathode": "316L stainless steel", "ocp_cs_V": -0.6481, "ocp_ss_V": -0.2334, "ecorr_cs_V": -0.7046, "ecorr_ss_V": -0.2704, "mixed_V": -0.6463, "ig_uA_cm2": 48.0}
+      ]
+    },
+    {
+      "id": "katona-2026",
+      "citation": "Katona, Taylor and Schaller, Corrosion Science 269 (2026) 113938; Zenodo 10.5281/zenodo.20270506",
+      "read": "workbook and companion reports",
+      "pair": "CS1018 / 304L",
+      "electrolyte": "0.1 M and 1 M NaCl",
+      "quantity": "signed Depth endpoints, units and spatial definition omitted",
+      "failed_rules": [3],
+      "notes": "No galvanic current in the workbook. Depth is not interchangeable with net couple current."
+    },
+    {
+      "id": "bardal-1984",
+      "citation": "Bardal, Johnsen and Gartland, Corrosion 40 (1984) 628-633, doi:10.5006/1.3593898",
+      "read": "abstract and secondary NRC quotation only; full paper paywalled",
+      "pair": "carbon steel / stainless steel",
+      "electrolyte": "NaCl waters of different conductivity; some flowing cases",
+      "quantity": "local galvanic current densities in the original paper",
+      "failed_rules": [4, 5, 6],
+      "notes": "Independent polarisation curves and reconstructable geometry were not available in the sources that could be read. Secondary summaries are not a substitute for the measurements."
+    },
+    {
+      "id": "sato-2015",
+      "citation": "Sato, Yamaji and Sakai, Zairyo-to-Kankyo 64 (2015) 183-187, doi:10.3323/jcorr.64.183",
+      "read": "full local PDF",
+      "sha256_local": "afc6f367ecd78341d3c2c172f3843160970a9efddaa6e67dba6d3f545f3fb808",
+      "pair": "SPCC / SUS312L",
+      "electrolyte": "natural seawater, tidal tank",
+      "quantity": "thickness loss and segment currents over months",
+      "failed_rules": [2, 5, 6],
+      "notes": "Seawater is not NaCl solution. Calcareous deposits suppressed cathodic current. Area-ratio trend is qualitative only."
+    },
+    {
+      "id": "qian-nrc",
+      "citation": "Qian, Qu and Coates, NRC Canada galvanic coupling of CS and SS reinforcements",
+      "read": "accepted manuscript text",
+      "pair": "reinforcing CS / 304LN, 316LN, 2205",
+      "electrolyte": "saturated Ca(OH)2 with 0 or 3% NaCl; salt-bridge cells",
+      "quantity": "Igc about 0.23 to 0.42 uA/cm2",
+      "failed_rules": [2, 4, 8],
+      "notes": "Alkaline pore chemistry and a salt bridge. Not a bulk NaCl coplanar cell."
+    },
+    {
+      "id": "xu-2016",
+      "citation": "Xu et al., Sensors 16 (2016) 1451, doi:10.3390/s16091451",
+      "read": "PMC full text",
+      "pair": "Q235 / 316L",
+      "electrolyte": "saturated Ca(OH)2 then 1% and 3.5% NaCl additions",
+      "quantity": "galvanic current density in pore solution",
+      "failed_rules": [2, 4, 8],
+      "notes": "Alkaline sensor coupons. Chloride was added to Ca(OH)2, not a simple NaCl bath."
+    },
+    {
+      "id": "dong-2010",
+      "citation": "Erosion-accelerated corrosion of a carbon steel-stainless steel galvanic couple in a chloride solution, Wear, https://www.sciencedirect.com/science/article/pii/S0043164810003133",
+      "read": "abstract",
+      "pair": "1020 / 304L",
+      "electrolyte": "flowing chloride with sand",
+      "quantity": "galvanic current versus area ratio and velocity",
+      "failed_rules": [2, 4, 5],
+      "notes": "Flow and abrasion change transport. Not a quiescent conduction check."
+    },
+    {
+      "id": "jmst-2019",
+      "citation": "JMST 2019 trimetallic 2024 / Q235 / 304, 3.5 wt% NaCl",
+      "read": "full HTML",
+      "pair": "Q235 / 304 with 2024 aluminium",
+      "electrolyte": "3.5 wt% NaCl at several pH values",
+      "quantity": "trimetallic ZRA currents",
+      "failed_rules": [1],
+      "notes": "Third active metal changes charge balance."
+    },
+    {
+      "id": "inovator-2025",
+      "citation": "Kusdiyarto et al., Jurnal Inovator 8 (2025) 40-44",
+      "read": "full HTML/PDF text",
+      "pair": "carbon steel / 316",
+      "electrolyte": "3.5% NaCl",
+      "quantity": "Tafel Icorr of coupled specimens",
+      "failed_rules": [3, 5],
+      "notes": "Reported Icorr is not a measured short-circuit current. The text states carbon steel Ecorr more positive than 316, which contradicts the same table."
+    },
+    {
+      "id": "feng-2016",
+      "citation": "Feng et al., Int. J. Electrochem. Sci. 11 (2016) 5226",
+      "read": "full PDF text",
+      "pair": "carbon steel / AISI 304",
+      "electrolyte": "mortar immersed in 5% NaCl",
+      "quantity": "galvanic current in mortar",
+      "failed_rules": [2, 4],
+      "notes": "Mortar pore chemistry and cover. Not bulk NaCl."
+    },
+    {
+      "id": "nahrain-2010",
+      "citation": "Al-Mousuy, Nahrain University MSc thesis, inhibition of galvanic corrosion in NaCl",
+      "read": "full PDF text",
+      "pair": "carbon steel / stainless steel",
+      "electrolyte": "0.1 N NaCl at pH 0 and 1, 40 C, inhibitor series",
+      "quantity": "galvanic current versus area ratio",
+      "failed_rules": [2, 4, 5],
+      "notes": "Strongly acidic tests with inhibitor additions. Neutral NaCl couple kinetics are not represented."
+    },
+    {
+      "id": "elidrissi-mdpi",
+      "citation": "Numerical modelling of galvanic corrosion between stainless and carbon steels, MDPI",
+      "read": "full HTML",
+      "pair": "1020 / 304L",
+      "electrolyte": "chloride plus sulphide",
+      "quantity": "simulated fields",
+      "failed_rules": [2, 3],
+      "notes": "Numerical study using adjusted sulphide parameters. Not independent experimental validation data."
+    },
+    {
+      "id": "mansfeld-1975",
+      "citation": "Mansfeld and Kenkel, Corrosion 31 (1975) 298, doi:10.5006/0010-9312-31.8.298",
+      "read": "abstract and secondary citation of 9.53 uA/cm2",
+      "pair": "4130 steel / 304L",
+      "electrolyte": "3.5% NaCl, 21 C, 24 h",
+      "quantity": "galvanic current density cited second-hand",
+      "failed_rules": [4, 5, 6],
+      "notes": "Full paper not available. Geometry, polarisation coverage and conductivity were not established from the sources that could be read."
+    },
+    {
+      "id": "nejneru-2019",
+      "citation": "Nejneru et al., IOP Conf. Ser.: Mater. Sci. Eng. 572 (2019) 012106",
+      "read": "full local PDF",
+      "sha256_local": "2726602ad22d08aeae2414c39d371027e73e16e0fbaa15ac0aa459f3c25ff1a1",
+      "pair": "low-alloy steels and stainless steel, mainly versus bronze",
+      "electrolyte": "Black Sea water",
+      "quantity": "Evans-diagram intersections",
+      "failed_rules": [2, 3],
+      "notes": "Natural seawater. Reported couple currents are polarisation intersections, not measured short-circuit currents."
+    }
+  ]
+}

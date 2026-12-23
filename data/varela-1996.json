@@ -1,0 +1,25 @@
+{
+  "title": "Prediction of current and potential distributions on galvanic corrosion by boundary element method",
+  "authors": ["Varela", "Kurata", "Sanada"],
+  "year": 1996,
+  "doi": "10.2495/BT960351",
+  "url": "https://www.witpress.com/Secure/elibrary/papers/BT96/BT96035FU.pdf",
+  "sha256_local": "3979ccca6de08d3ada19c5ee5aa6b5f73dd3c7d322f3475077c6038f1ee45558",
+  "published_checksum": null,
+  "retrieved_workstation_date": "2026-12-23",
+  "rights": "WIT Press copyright, public access. No source PDF or figure redistribution.",
+  "location": "Page 362 (PDF page 6), Figure 3, open circles only. Ordinal 1 nearest joint on each side.",
+  "condition": "3.5 wt% NaCl, 50 °C, 24 h, SS400 low-carbon steel right, SUS304 stainless steel left. See section 2 for CO2-saturated autoclave protocol.",
+  "render": "pypdfium2 page index 5, scale 6, crop (80,428,44,36) PDF points left/bottom/right/top. Origin at top left of resulting 1632 x 930 image.",
+  "transform": "Manual circle centre estimates including partly overlapping markers. Interpolate sloping zero and 0.06 mA/cm² lines at each x. Distance in cm from central vertical. Densities are unsigned magnitudes.",
+  "joint_x": 814,
+  "pixels_per_cm": 128,
+  "left_axis": [46,836,56],
+  "right_axis": [1582,847,65],
+  "top_mA_cm2": 0.06,
+  "reading_px": 20,
+  "centres_xy": {
+    "SS400": [[850,596],[922,612],[997,628],[1069,657],[1141,658],[1213,645],[1284,659],[1359,676],[1431,692],[1505,677]],
+    "SUS304": [[777,239],[705,337],[635,276],[564,289],[494,297],[421,350],[350,293],[279,309],[208,331],[138,298]]
+  }
+}

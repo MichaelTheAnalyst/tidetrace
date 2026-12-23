@@ -1,0 +1,35 @@
+{
+  "creator": "Ryan Katona",
+  "doi": "10.5281/zenodo.20270506",
+  "paper": "10.1016/j.corsci.2026.113938",
+  "version": "v1",
+  "licence": "CC BY 4.0",
+  "api": "https://zenodo.org/api/records/20270506",
+  "transform": "Original bytes retained. Sheet grid and DOCX blocks exported as text, embedded media copied locally.",
+  "files": {
+    "Experimental_Data.xlsx": {
+      "md5": "490c7332472132307e874342038a4e22",
+      "url": "https://zenodo.org/records/20270506/files/Experimental_Data.xlsx",
+      "sha256": "46e308f2ce84a6d2cacd61048542dcd05f56926e54d7c5a4e0e8692be5edd7c8",
+      "local_file_date_utc": "2026-12-23T11:50:09.361915+00:00"
+    },
+    "READ_ME.txt": {
+      "md5": "35beca1fd368601f92127f2bd6dbac03",
+      "url": "https://zenodo.org/records/20270506/files/READ_ME.txt",
+      "sha256": "0555e063e114ddad71e048af7d52e94b4a8100d7eaab8e253ca6bcde2509ec79",
+      "local_file_date_utc": "2026-12-23T11:50:10.896245+00:00"
+    },
+    "CS_SS_0p1_M_LVK_R.docx": {
+      "md5": "ccce2943cd7256d79c92a7b74800b4bf",
+      "url": "https://zenodo.org/records/20270506/files/CS_SS_0p1_M_LVK_R.docx",
+      "sha256": "cfc66ac29eb4bc34f0c449c0858ae96e382ad4468fc661181b410c928738a85d",
+      "local_file_date_utc": "2026-12-23T11:50:12.643581+00:00"
+    },
+    "CS_SS_0p1_M_NPE_R.docx": {
+      "md5": "36af397ab6afa71b4982ec0f084583ce",
+      "url": "https://zenodo.org/records/20270506/files/CS_SS_0p1_M_NPE_R.docx",
+      "sha256": "0377f8e68d3f90ebd5a2d7deb59701097b9c9ba765ec057b03b755f64f3e4d5c",
+      "local_file_date_utc": "2026-12-23T11:51:03.055760+00:00"
+    }
+  }
+}

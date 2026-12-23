@@ -1,0 +1,10 @@
+[theme]
+primaryColor="#006e68"
+backgroundColor="#ffffff"
+secondaryBackgroundColor="#edf4f6"
+textColor="#102e49"
+[server]
+headless=true
+address="127.0.0.1"
+[browser]
+gatherUsageStats=false

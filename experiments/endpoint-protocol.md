@@ -1,0 +1,3 @@
+# Separate empirical check after audit, before calculation
+
+Workbook inspected, so exploratory only. Use signed Sheet1 Depth in native units for the one CS condition documented in both guides. Given H7:I7 predict the other three whole exposures by either repeating that scalar or fitting one through-origin slope Depth/day and multiplying by exposure duration. No accumulating ground-off damage. Score prediction minus observation, absolute error, bias and MAE. Hold out all three later durations together. Shared pair and no independent replicate preclude external validation. See split.json. For the four CS groups compare magnitudes nearest one day descriptively, no interpolation. Geometry, time and salt vary. No numerical score between FEM and workbook.
