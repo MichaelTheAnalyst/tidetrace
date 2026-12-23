@@ -14,13 +14,15 @@ Randomise run order and bath position. Record exposed dimensions, finish, edges,
 
 ## Independent inputs
 
-On separate uncoupled coupons, record polarisation scans for both alloys with one documented reference electrode. The scans must cover the later mixed potential of each metal. Record at least two replicate scans per alloy and the instrument checks. The analysis reports the scan-to-scan spread as an input envelope, not as a confidence interval. Measure conductivity at the test temperature. Convert both potentials to one common reference before any model run.
+On separate uncoupled coupons, record polarisation scans for both alloys with one documented reference electrode. The scans must cover the later mixed potential of each metal. Continue each stainless scan cathodically until the current density flattens, or until a documented cathodic stop. Record at least two replicate scans per alloy and the instrument checks. The analysis reports the scan-to-scan spread as an input envelope, not as a confidence interval. Measure conductivity at the test temperature. Convert both potentials to one common reference before any model run.
+
+Record dissolved oxygen and aeration with the stainless scans. The analysis accepts an oxygen limit only from a cathodic plateau on those scans. Dissolved oxygen interprets that limit. It does not replace it. Do not insert 0.33 A/m² as a laboratory i_L.
 
 Do not take kinetic inputs from the couple-current traces that will be scored.
 
 ## Couple measurements
 
-Log short-circuit current with a zero-resistance ammeter. Integrate charge over recorded time. Flag gaps, duplicate timestamps and unit errors. Do not fill missing intervals with zero. Report isolated carbon-steel loss separately from galvanic-equivalent loss.
+Log short-circuit current with a zero-resistance ammeter. Keep the raw time series. Integrate charge from that series. Flag gaps, duplicate timestamps and unit errors. Do not fill missing intervals with zero. A gap longer than the declared `max_gap_s` withholds that specimen. Report isolated carbon-steel loss separately from galvanic-equivalent loss. A single late current is not a substitute for integrated charge.
 
 Profilometry is optional in the pilot. Do not score depth until the scalar definition, units and background contribution are resolved.
 

@@ -63,7 +63,7 @@ class ScanLaw:
 
 
 class OxygenLimitLaw:
-    """Illustrative cathodic cap. Not a measured alloy curve."""
+    """Cathodic cap j = max(j_inner, -i_L). Declare whether i_L is measured."""
 
     def __init__(self, inner, limit):
         if limit <= 0:
@@ -160,3 +160,77 @@ def linear_scan(ecorr, resistance, low, high, n=41):
     potential = np.linspace(low, high, n)
     current = (potential - ecorr) / resistance
     return potential, current
+
+
+def limited_scan(ecorr, resistance, limit, low, high, n=41):
+    potential, current = linear_scan(ecorr, resistance, low, high, n)
+    return potential, np.maximum(current, -float(limit))
+
+
+def oxygen_limit(
+    law,
+    guess,
+    offset=0.020,
+    min_span=0.080,
+    max_rel_range=0.15,
+    slope_ratio=0.35,
+):
+    """Read i_L from a stainless cathodic plateau. Do not invent a missing limit."""
+    try:
+        ecorr = intercept(law, guess)
+    except ValueError as exc:
+        return {
+            "accepted": False,
+            "i_L_A_m2": None,
+            "reason": str(exc),
+            "ecorr_V": None,
+            "cathodic_span_V": None,
+            "plateau_rel_range": None,
+        }
+    high = ecorr - offset
+    span = high - law.E_min
+    result = {
+        "accepted": False,
+        "i_L_A_m2": None,
+        "reason": "no cathodic plateau",
+        "ecorr_V": float(ecorr),
+        "cathodic_span_V": float(span),
+        "plateau_rel_range": None,
+    }
+    if span < min_span:
+        result["reason"] = "cathodic window shorter than 80 mV"
+        return result
+    grid = np.linspace(law.E_min, high, 61)
+    current = np.asarray(law.value(grid), float)
+    if np.median(current) >= 0:
+        result["reason"] = "cathodic branch is not negative"
+        return result
+    magnitude = -current
+    third = len(grid) // 3
+    far = magnitude[:third]
+    i_far = float(np.median(far))
+    rel_range = float((far.max() - far.min()) / i_far) if i_far > 0 else None
+    result["plateau_rel_range"] = rel_range
+    whole = float((magnitude.max() - magnitude.min()) / np.median(magnitude))
+    slopes = np.abs(np.diff(current) / np.diff(grid))
+    slope_far = float(np.median(slopes[: max(third - 1, 1)]))
+    slope_early = float(np.max(slopes[max(third - 1, 1) :]))
+    j_edge = float(-np.asarray(law.value(high)).reshape(-1)[0])
+    flat_far = rel_range is not None and rel_range <= max_rel_range
+    grew = i_far >= 1.10 * j_edge
+    flatter = slope_early > 0 and slope_far <= slope_ratio * slope_early
+    already_flat = whole <= max_rel_range and float(np.median(magnitude)) > 0
+    if i_far > 0 and ((flat_far and grew and flatter) or already_flat):
+        result["accepted"] = True
+        result["i_L_A_m2"] = i_far if not already_flat else float(np.median(magnitude))
+        result["reason"] = "cathodic plateau"
+        return result
+    if not flat_far and not already_flat:
+        result["reason"] = "cathodic current has not flattened"
+    elif not grew and not already_flat:
+        result["reason"] = "cathodic current did not rise onto a plateau"
+    return result
+
+
+def cap_laws(laws, limit):
+    return {"CS": laws["CS"], "SS": OxygenLimitLaw(laws["SS"], limit)}

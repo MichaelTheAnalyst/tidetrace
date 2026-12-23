@@ -6,8 +6,10 @@ from tidetrace.kinetics import (
     OxygenLimitLaw,
     ScanLaw,
     intercept,
+    limited_scan,
     linear_scan,
     local_resistance,
+    oxygen_limit,
 )
 from tidetrace.kinetics_study import laws_from_linear, linear_laws
 from tidetrace.model import D, field, field_laws
@@ -43,3 +45,27 @@ def test_intercept_sign():
     law = LinearLaw(-0.55, 0.05)
     assert law.value(-0.55) == pytest.approx(0)
     assert law.value(-0.45) > 0
+
+
+def test_linear_scan_has_no_oxygen_plateau():
+    law = ScanLaw(*linear_scan(D["ec"], D["rc"], -0.70, -0.30))
+    found = oxygen_limit(law, D["ec"])
+    assert found["accepted"] is False
+    assert found["i_L_A_m2"] is None
+    assert "flattened" in found["reason"]
+
+
+def test_plateau_scan_recovers_limit():
+    law = ScanLaw(*limited_scan(D["ec"], D["rc"], 0.40, -0.70, -0.30))
+    found = oxygen_limit(law, D["ec"])
+    assert found["accepted"] is True
+    assert found["i_L_A_m2"] == pytest.approx(0.40, abs=0.02)
+    capped = OxygenLimitLaw(law, found["i_L_A_m2"])
+    assert capped.value(-0.70) == pytest.approx(-found["i_L_A_m2"])
+
+
+def test_short_cathodic_window_withholds_limit():
+    law = ScanLaw(*limited_scan(D["ec"], D["rc"], 0.40, -0.40, -0.30))
+    found = oxygen_limit(law, D["ec"])
+    assert found["accepted"] is False
+    assert found["reason"] == "cathodic window shorter than 80 mV"

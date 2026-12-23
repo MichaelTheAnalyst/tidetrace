@@ -88,15 +88,15 @@ The interface uses computed results. A changed mask must change the cached case.
 
 The missing evidence is a fresh CS1018 / 304L pair in 0.1 M NaCl, with conductivity, uncoupled scans that cover the mixed potential, and zero-resistance current. Ratio 4 stays hidden until those inputs are frozen. Isolated carbon-steel controls are recorded separately.
 
-The laboratory templates accept raw scan points, more than one scan per alloy, and optional control coupons. Repeated scans produce an input envelope. That envelope is the spread of the measured curves. It is not a confidence interval invented after the comparison.
+The laboratory templates accept raw scan points, more than one scan per alloy, optional control coupons, and optional zero-resistance traces. Repeated scans produce an input envelope. That envelope is the spread of the measured curves. Stainless scans that flatten on the cathodic branch supply a measured oxygen limit from the same coupons.
 
 Until those files exist, `study --lab` stops. It does not fill the gap with synthetic current.
 
 ## What the linear model can still get wrong
 
-The baseline current law is local. Stainless steel at the couple potential is often far from its own free-corrosion intercept, in the oxygen-reduction region. An illustrative cathode cap of 0.33 A/m², borrowed from a different published case, drops the equal-area mean from 1.222 A/m² to 0.330 A/m². That cap is a warning, not a 304L measurement.
+The baseline current law is local. Stainless steel at the couple potential is often far from its own free-corrosion intercept, in the oxygen-reduction region. An illustrative cathode cap of 0.33 A/m², borrowed from a different published case, drops the equal-area mean from 1.222 A/m² to 0.330 A/m². That cap is a warning about oxygen supply.
 
-Scan interpolation is ready for real curves. If a scan is simply the linear law written as points, the nonlinear solver recovers the baseline. That checks the solver. It does not validate the alloy.
+Scan interpolation is ready for real curves. If a scan is simply the linear law written as points, the nonlinear solver recovers the baseline. That checks the solver. Laboratory ingest then looks for a cathodic plateau on the stainless scans. A measured plateau replaces the borrowed cap. A scan that never flattens leaves the oxygen limit withheld.
 
 ## How to walk through the project
 

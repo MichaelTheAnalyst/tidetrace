@@ -180,10 +180,17 @@ elif page == "Evidence":
     lab = Path("outputs/lab/decision.json")
     if lab.is_file():
         decision = json.loads(lab.read_text(encoding="utf8"))
+        oxygen = decision.get("oxygen_limit", "withheld: raw stainless scans required")
+        limit = decision.get("i_L_A_m2")
+        limit_text = (
+            f" Measured i_L = {limit:.3f} A/m²."
+            if isinstance(limit, (int, float))
+            else ""
+        )
         st.write(
             "Laboratory ingest decision: "
             f"{decision['validation']}. Accepted rows: {decision['accepted']}. "
-            f"Scored rows: {decision['scored']}."
+            f"Scored rows: {decision['scored']}. Oxygen limit: {oxygen}.{limit_text}"
         )
         comparison = Path("outputs/lab/comparison.csv")
         if comparison.is_file():

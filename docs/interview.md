@@ -26,7 +26,7 @@ The difficult part was deciding what counted as evidence. The public workbook ha
 4. **How do you know the sign is right?** Positive CS flux enters solution against the bottom outward normal. The integrated SS current cancels it. A slab checks the gradient independently.
 5. **Verification or validation?** Hand calculations and convergence verify implementation. Validation requires an independent measurement of the same quantity with matching conditions.
 6. **Why is the peak not a pit?** It is a boundary current value affected by geometry and mesh. Pit initiation and chemistry are absent.
-7. **What could be seriously wrong?** Linear extrapolation may exceed oxygen supply. Conductivity alone ignores oxygen availability and changing films.
+7. **What could be seriously wrong?** Linear extrapolation may exceed oxygen supply. Conductivity alone ignores oxygen availability and changing films. A laboratory cap has to come from the stainless scans in the same bath.
 8. **How would this transfer to COMSOL?** Set up secondary current distribution, common metal potential, insulating masks and equivalent boundary laws. Compare integrals after matching units, gauge and mesh. The source reports add reactions, deformation and transport. No COMSOL run is claimed.
 9. **Why avoid fitting everything?** One scalar cannot identify both intercepts and both slopes. Independent polarisation curves would help.
 10. **Is replay genuinely predictive?** Forecasts are saved before updates, and future changes cannot affect earlier forecasts. The illustrative readings are synthetic and the last update hurts.

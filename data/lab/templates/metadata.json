@@ -10,6 +10,7 @@
   "reference_electrode": null,
   "reference": "common laboratory",
   "ratio4_released": false,
+  "max_gap_s": 60,
   "length": 0.055,
   "height": 0.01,
   "width": 0.01,
@@ -26,5 +27,5 @@
   "n": 2,
   "F": 96485.33212,
   "eta": 1,
-  "notes": "Replace every null from the laboratory record. Leave ea, ec, ra and rc null when polarisation.csv contains raw E_V and j_A_m2 points. Those scans must cover the mixed potential."
+  "notes": "Replace every null from the laboratory record. Leave ea, ec, ra and rc null when polarisation.csv contains raw E_V and j_A_m2 points. Those scans must cover the mixed potential. Continue stainless scans into the cathodic plateau if a measured oxygen limit is required. Do not enter 0.33 as i_L."
 }
